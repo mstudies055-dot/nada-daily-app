@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>يومي - تطبيق ندى 🤍</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+        
+        /* 1. خلفية إبداعية متحركة (Animated Background) */
+        body {
+            margin: 0; padding: 0;
+            background: linear-gradient(-45deg, #f2f2f7, #e0c3fc, #8ec5fc, #f2f2f7);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            font-family: -apple-system, BlinkMacSystemFont, 'Tajawal', sans-serif;
+            color: #1c1c1e; padding-bottom: 100px;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* زينة كتدور في الخلفية (Rotating Decorations) */
+        .bg-decor {
+            position: fixed; z-index: -1;
+            background: linear-gradient(135deg, rgba(255, 45, 85, 0.15), rgba(0, 122, 255, 0.15));
+            border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+            animation: spin 12s linear infinite;
+        }
+        .decor-1 { width: 300px; height: 300px; top: -100px; right: -100px; }
+        .decor-2 { width: 250px; height: 250px; bottom: 50px; left: -100px; animation-direction: reverse; animation-duration: 15s; }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .app-container { max-width: 420px; margin: 0 auto; padding: 20px; position: relative; }
+
+        /* الترويسة والصورة الشخصية القابلة للتغيير */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 32px; font-weight: 800; color: #1c1c1e; text-shadow: 0 2px 10px rgba(255,255,255,0.5); }
+        .date-text { color: #5a5a5e; font-size: 14px; margin-bottom: 5px; font-weight: 600; }
+        
+        .profile-wrapper { position: relative; }
+        .profile-pic {
+            width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
+            border: 3px solid #fff; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            cursor: pointer; transition: transform 0.3s;
+        }
+        .profile-pic:hover { transform: scale(1.05); }
+        .edit-badge {
+            position: absolute; bottom: 0; right: 0; background: #007aff; color: white;
+            border-radius: 50%; width: 20px; height: 20px; font-size: 12px;
+            display: flex; justify-content: center; align-items: center; pointer-events: none;
+        }
+
+        /* زر رسالة لك */
+        .msg-btn {
+            width: 100%; background: rgba(255, 255, 255, 0.8); color: #ff2d55;
+            border: 2px solid #ff2d55; padding: 15px; border-radius: 15px; font-size: 18px;
+            font-weight: 800; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 45, 85, 0.2);
+            margin-bottom: 25px; transition: all 0.3s; backdrop-filter: blur(5px);
+        }
+        .msg-btn:hover { background: #ff2d55; color: white; transform: translateY(-2px); }
+
+        /* المهام والصلوات */
+        .timeline { position: relative; padding-right: 20px; }
+        .timeline::before { content: ''; position: absolute; right: 8px; top: 0; bottom: 0; width: 3px; background: rgba(0,0,0,0.1); border-radius: 5px;}
+        
+        .task-item { position: relative; margin-bottom: 25px; display: flex; align-items: center; }
+        .time-label { position: absolute; right: -25px; top: -10px; background: #1c1c1e; color: white; border-radius: 10px; font-size: 12px; padding: 4px 8px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        
+        .task-card {
+            background: rgba(255, 255, 255, 0.85); flex-grow: 1; margin-right: 25px; padding: 15px;
+            border-radius: 20px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05); border-right: 5px solid #007aff;
+            backdrop-filter: blur(10px); transition: transform 0.2s;
+        }
+        .task-card:active { transform: scale(0.98); }
+        
+        /* ألوان المهام */
+        .task-prayer { border-right-color: #34c759; } 
+        .task-study { border-right-color: #ff2d55; background: rgba(255, 240, 245, 0.9); } /* إشعارات المراجعة بارزة */
+        .task-work { border-right-color: #5856d6; background: rgba(240, 240, 255, 0.9); } /* لون خاص بالعمل */
+
+        .task-icon { font-size: 28px; margin-left: 12px; }
+        .task-info h4 { margin: 0 0 5px 0; font-size: 16px; color: #1c1c1e; }
+        .task-info p { margin: 0; font-size: 13px; color: #5a5a5e; line-height: 1.4; }
+        
+        .check-circle {
+            width: 28px; height: 28px; border: 2px solid #d1d1d6; border-radius: 50%;
+            cursor: pointer; display: flex; justify-content: center; align-items: center; background: white;
+        }
+        .task-card.completed { opacity: 0.5; filter: grayscale(50%); }
+        .task-card.completed h4 { text-decoration: line-through; }
+        .task-card.completed .check-circle { background-color: #34c759; border-color: #34c759; color: white; }
+        .task-card.completed .check-circle::after { content: '✓'; font-weight: bold; }
+
+        .dynamic-link {
+            display: inline-block; margin-top: 8px; padding: 6px 12px;
+            background: #007aff; border-radius: 10px; text-decoration: none;
+            font-size: 12px; color: white; font-weight: bold; cursor: pointer; border: none;
+        }
+
+        /* النوافذ المنبثقة */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px);
+            z-index: 1000; opacity: 0; visibility: hidden; transition: 0.3s;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        
+        .ios-modal {
+            background: white; width: 90%; max-width: 350px; border-radius: 25px;
+            padding: 25px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: translateY(50px); transition: transform 0.4s;
+        }
+        .modal-overlay.active .ios-modal { transform: translateY(0); }
+
+        .azkar-container { position: relative; width: 90%; max-height: 85vh; text-align: center;}
+        .azkar-img { width: 100%; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); object-fit: contain; }
+        .upload-btn { background: white; color: #1c1c1e; padding: 10px 20px; border-radius: 20px; font-weight: bold; margin-bottom: 10px; cursor: pointer; border: none; }
+        .close-hint { color: white; font-weight: bold; margin-top: 15px; display: block; cursor: pointer;}
+    </style>
+</head>
+<body>
+
+<div class="bg-decor decor-1"></div>
+<div class="bg-decor decor-2"></div>
+
+<div class="app-container">
+    
+    <div class="header">
+        <div>
+            <div class="date-text" id="currentDate">الخميس، 16 أبريل</div>
+            <h1>يومي ✨</h1>
+        </div>
+        
+        <input type="file" id="profileUpload" accept="image/*" style="display: none;" onchange="saveImage(event, 'profileImg', 'profilePicData')">
+        <div class="profile-wrapper" onclick="document.getElementById('profileUpload').click()">
+            <img src="https://ui-avatars.com/api/?name=Nada&background=fff&color=ff2d55&rounded=true" id="profileImg" class="profile-pic" title="اضغطي لتغيير الصورة">
+            <div class="edit-badge">📷</div>
+        </div>
+    </div>
+
+    <button class="msg-btn" onclick="openMessageModal()">💌 رسالة لك!</button>
+
+    <h3 style="font-size: 20px; font-weight: 800;">جدول مهام الخميس (يوم فارغ = مراجعة!)</h3>
+    
+    <div class="timeline" id="tasksList">
+
+        <div class="task-item">
+            <span class="time-label">05:00</span>
+            <div class="task-card task-prayer" id="task_fajr">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">🕌</div>
+                    <div class="task-info">
+                        <h4>صلاة الفجر + أذكار الصباح</h4>
+                        <button class="dynamic-link" onclick="openAzkar('morning')">🌅 اضغطي لرفع/عرض الأذكار</button>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_fajr')"></div>
+            </div>
+        </div>
+
+        <div class="task-item">
+            <span class="time-label">09:00</span>
+            <div class="task-card" id="task_home">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">🧹</div>
+                    <div class="task-info">
+                        <h4>ترتيب المنزل</h4>
+                        <p>الدار كتسنى لمساتك السحرية ✨</p>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_home')"></div>
+            </div>
+        </div>
+
+        <div class="task-item">
+            <span class="time-label">10:30</span>
+            <div class="task-card task-study" id="task_study1">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">🚨</div>
+                    <div class="task-info">
+                        <h4>رسالة لك! (وقت المراجعة)</h4>
+                        <p>ماكاينش سطاج اليوم! حلي التوصيف وبداي بمراجعة "الديداكتيك". استغلي الفرصة!</p>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_study1')"></div>
+            </div>
+        </div>
+
+        <div class="task-item">
+            <span class="time-label">13:30</span>
+            <div class="task-card task-prayer" id="task_dhuhr">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">🕌</div>
+                    <div class="task-info">
+                        <h4>صلاة الظهر + غذاء صحي</h4>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_dhuhr')"></div>
+            </div>
+        </div>
+
+        <div class="task-item">
+            <span class="time-label">14:30</span>
+            <div class="task-card task-study" id="task_study2">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">📚</div>
+                    <div class="task-info">
+                        <h4>رسالة لك! (تتمة المراجعة)</h4>
+                        <p>قريتي الديداكتيك؟ دابا طلي على "تخصص العلوم". الاستمرارية هي سر النجاح.</p>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_study2')"></div>
+            </div>
+        </div>
+
+        <div class="task-item">
+            <span class="time-label">16:00</span>
+            <div class="task-card task-prayer" id="task_asr">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">🕌</div>
+                    <div class="task-info">
+                        <h4>صلاة العصر</h4>
+                        <p>استعدي للذهاب للعمل.</p>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_asr')"></div>
+            </div>
+        </div>
+
+        <div class="task-item">
+            <span class="time-label">17:00</span>
+            <div class="task-card task-work" id="task_work">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">👩‍🏫</div>
+                    <div class="task-info">
+                        <h4>أستاذة الدعم: وقت العمل! (إلى 21:00)</h4>
+                        <p>طبقي داكشي لي كتقراي، استغلي الفرصة باش تكتسبي تجربة مهنية حقيقية. (ماتنسايش صلاة المغرب فوقتها).</p>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_work')"></div>
+            </div>
+        </div>
+
+        <div class="task-item">
+            <span class="time-label">21:30</span>
+            <div class="task-card task-prayer" id="task_isha">
+                <div style="display: flex; align-items: center;">
+                    <div class="task-icon">🌌</div>
+                    <div class="task-info">
+                        <h4>صلاة العشاء + أذكار المساء</h4>
+                        <button class="dynamic-link" onclick="openAzkar('evening')">🌃 اضغطي لرفع/عرض الأذكار</button>
+                    </div>
+                </div>
+                <div class="check-circle" onclick="completeTask('task_isha')"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal-overlay" id="msgModal">
+    <div class="ios-modal">
+        <h3 style="color: #ff2d55; margin-top: 0;">💌 رسالة لقلبك اليوم</h3>
+        <p style="font-size: 16px; line-height: 1.6; color: #1c1c1e; font-weight: 500;">
+            "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ"<br><br>
+            النتيجة النهائية ليست مسؤوليتك المباشرة، التقييم الإلهي والذاتي يبنى على الجهد المبذول وساعات العمل والمذاكرة فقط. كوني فخورة بجهدك يا ندى!
+        </p>
+        <button onclick="closeModal('msgModal')" style="background: #f2f2f7; border: none; padding: 10px 20px; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 15px;">إغلاق</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="azkarModal">
+    <div class="azkar-container">
+        <input type="file" id="azkarUpload" accept="image/*" style="display: none;">
+        <button class="upload-btn" onclick="document.getElementById('azkarUpload').click()">📷 اضغطي هنا لاختيار صورة الأذكار من هاتفك</button>
+        
+        <img id="azkarImg" src="" class="azkar-img" style="display: none;" alt="صورة الأذكار">
+        <span class="close-hint" onclick="closeModal('azkarModal')">❌ إغلاق النافذة</span>
+    </div>
+</div>
+
+<script>
+    // 1. استرجاع الصور المحفوظة عند فتح التطبيق
+    window.onload = function() {
+        if(localStorage.getItem('profilePicData')) {
+            document.getElementById('profileImg').src = localStorage.getItem('profilePicData');
+        }
+    };
+
+    // 2. دالة تحويل الصور وحفظها في ذاكرة الهاتف (LocalStorage)
+    function saveImage(event, imgElementId, storageKey) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Image = e.target.result;
+                document.getElementById(imgElementId).src = base64Image;
+                document.getElementById(imgElementId).style.display = 'block';
+                localStorage.setItem(storageKey, base64Image); // حفظها للأبد
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // 3. نظام إكمال المهام والاحتفال
+    function completeTask(taskId) {
+        const card = document.getElementById(taskId);
+        if(card.classList.contains('completed')) return;
+
+        setTimeout(() => {
+            confetti({
+                particleCount: 150, spread: 80, origin: { y: 0.6 },
+                colors: ['#ff2d55', '#007aff', '#34c759', '#ffcc00']
+            });
+            card.classList.add('completed');
+        }, 100);
+    }
+
+    // 4. فتح وإغلاق النوافذ
+    function openMessageModal() { document.getElementById('msgModal').classList.add('active'); }
+    function closeModal(modalId) { document.getElementById(modalId).classList.remove('active'); }
+
+    // 5. إدارة صور الأذكار (صباح/مساء)
+    let currentAzkarKey = '';
+    function openAzkar(type) {
+        currentAzkarKey = type === 'morning' ? 'azkarMorningData' : 'azkarEveningData';
+        
+        // ربط حقل الرفع بالمفتاح الصحيح
+        document.getElementById('azkarUpload').onchange = function(e) {
+            saveImage(e, 'azkarImg', currentAzkarKey);
+        };
+
+        // عرض الصورة إذا كانت محفوظة مسبقاً
+        const savedImg = localStorage.getItem(currentAzkarKey);
+        const imgEl = document.getElementById('azkarImg');
+        if(savedImg) {
+            imgEl.src = savedImg;
+            imgEl.style.display = 'block';
+        } else {
+            imgEl.style.display = 'none'; // إخفاء الصورة إذا لم يتم رفعها بعد
+        }
+
+        document.getElementById('azkarModal').classList.add('active');
+    }
+</script>
+</body>
+</html>
